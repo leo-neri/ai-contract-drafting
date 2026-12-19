@@ -1,0 +1,10 @@
+TÍTULO: Documento de Teste - Serviço Local
+
+Este é um documento de teste criado pelo serviço local.
+Se você está vendo este arquivo, o serviço local está funcionando corretamente!
+
+Criado em: 06/03/2025 19:00:54
+
+----- ATUALIZAÇÃO -----
+
+Esta é uma atualização de teste.

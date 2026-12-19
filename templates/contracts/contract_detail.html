@@ -1,0 +1,535 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ contract.title }} - Advogado AI{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'contract_list' %}">Meus Contratos</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ contract.title }}</li>
+            </ol>
+        </nav>
+        
+        <div class="d-flex justify-content-between align-items-center">
+            <h2>{{ contract.title }}</h2>
+            <span class="contract-status status-{{ contract.status }}">
+                {{ contract.get_status_display }}
+            </span>
+        </div>
+        <p class="text-muted">
+            <i class="fas fa-file-contract me-1"></i> {{ contract.template.name }} | 
+            <i class="far fa-calendar-alt me-1"></i> Criado em {{ contract.created_at|date:"d/m/Y H:i" }}
+        </p>
+    </div>
+</div>
+
+<!-- Botão de continuação -->
+{% if next_step and not current_step %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h5><i class="fas fa-info-circle me-2"></i>Continue a criação do seu contrato</h5>
+                    <p>Você precisa completar algumas etapas para finalizar a criação deste contrato.</p>
+                </div>
+                {% if next_step == 'context' %}
+                <a href="{% url 'contract_context' contract.id %}" class="btn btn-primary btn-lg d-block">
+                    <i class="fas fa-pen me-2"></i>Adicionar Contexto da Negociação
+                </a>
+                {% elif next_step == 'questions' %}
+                <a href="{% url 'contract_questions' contract.id %}" class="btn btn-primary btn-lg d-block">
+                    <i class="fas fa-question-circle me-2"></i>Responder Questionário
+                </a>
+                {% elif next_step == 'parties' %}
+                <a href="{% url 'contract_parties' contract.id %}" class="btn btn-primary btn-lg d-block">
+                {% elif next_step == 'generate' %}
+                <a href="{% url 'contract_generate' contract.id %}" class="btn btn-primary btn-lg d-block">
+                    <i class="fas fa-file-alt me-2"></i>Gerar Documento
+                </a>
+                {% elif next_step == 'analyze' %}
+                <a href="{% url 'contract_analyze' contract.id %}" class="btn btn-primary btn-lg d-block">
+                    <i class="fas fa-search me-2"></i>Analisar Conformidade
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Resumo do contrato completo -->
+{% if current_step == 'completed' %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-check-circle me-2"></i>Contrato Finalizado</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    <p>Este contrato foi finalizado com sucesso. Você pode acessar o documento gerado e baixá-lo a qualquer momento.</p>
+                </div>
+                
+                <div class="row mt-4">
+                    <div class="col-md-6">
+                        <h5>Opções</h5>
+                        <div class="list-group">
+                            {% if contract.google_doc_id %}
+                            <a href="https://drive.google.com/file/d/{{ contract.google_doc_id }}/view" target="_blank" class="list-group-item list-group-item-action">
+                                <i class="fas fa-file-pdf me-2"></i>Visualizar PDF no Google Drive
+                            </a>
+                            {% endif %}
+                            <a href="{% url 'document_upload' contract.id %}" class="list-group-item list-group-item-action">
+                                <i class="fas fa-file-upload me-2"></i>Fazer Upload de Documentos Adicionais
+                            </a>
+                            <a href="{% url 'contract_analyze' contract.id %}" class="list-group-item list-group-item-action">
+                                <i class="fas fa-search me-2"></i>Ver Análise de Conformidade
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Detalhes</h5>
+                        <ul class="list-group">
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-calendar-alt me-2"></i>Finalizado em:</span>
+                                <span>{{ contract.updated_at|date:"d/m/Y H:i" }}</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-file-signature me-2"></i>Template utilizado:</span>
+                                <span>{{ contract.template.name }}</span>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span><i class="fas fa-file-alt me-2"></i>Documentos associados:</span>
+                                <span class="badge bg-primary rounded-pill">{{ documents|length }}</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Indicador de progresso -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="step-indicator">
+                    <div class="step {% if current_step == 'create' or current_step == 'context' or current_step == 'questions' or current_step == 'parties' or current_step == 'generate' or current_step == 'analyze' %}completed{% endif %}">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">1</div>
+                        <div class="step-title">Criar Contrato</div>
+                    </div>
+                    <div class="step {% if current_step == 'context' %}active{% elif current_step == 'questions' or current_step == 'parties' or current_step == 'generate' or current_step == 'analyze' %}completed{% endif %}">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">2</div>
+                        <div class="step-title">Adicionar Contexto</div>
+                    </div>
+                    <div class="step {% if current_step == 'questions' %}active{% elif current_step == 'parties' or current_step == 'generate' or current_step == 'analyze' %}completed{% endif %}">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">3</div>
+                        <div class="step-title">Questionário</div>
+                    </div>
+                    <div class="step {% if current_step == 'parties' %}active{% elif current_step == 'generate' or current_step == 'analyze' %}completed{% endif %}">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">4</div>
+                        <div class="step-title">Informações das Partes</div>
+                    </div>
+                    <div class="step {% if current_step == 'generate' %}active{% elif current_step == 'analyze' %}completed{% endif %}">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">5</div>
+                        <div class="step-title">Gerar Documento</div>
+                    </div>
+                    <div class="step {% if current_step == 'analyze' %}active{% endif %}">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">6</div>
+                        <div class="step-title">Revisão Final</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Conteúdo baseado na etapa atual -->
+{% if current_step == 'context' %}
+    <!-- Formulário de Contexto -->
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0">Adicionar Contexto da Negociação</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-info mb-4">
+                        <p class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Forneça informações sobre o contexto da negociação, como transcrições de conversas, e-mails trocados ou qualquer informação relevante que ajude a entender os termos do contrato.
+                        </p>
+                    </div>
+                    
+                    <form method="post" action="{% url 'contract_context' contract.id %}">
+                        {% csrf_token %}
+                        
+                        {% if form.errors %}
+                            <div class="alert alert-danger">
+                                <p>Por favor, corrija os erros abaixo:</p>
+                                {{ form.errors }}
+                            </div>
+                        {% endif %}
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.transcript.id_for_label }}" class="form-label">Transcrição de Conversas ou E-mails*</label>
+                            {{ form.transcript }}
+                            {% if form.transcript.errors %}
+                                <div class="text-danger">
+                                    {{ form.transcript.errors }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                Cole aqui a transcrição de conversas, e-mails ou mensagens trocadas sobre este contrato.
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="{{ form.additional_info.id_for_label }}" class="form-label">Informações Adicionais</label>
+                            {{ form.additional_info }}
+                            {% if form.additional_info.errors %}
+                                <div class="text-danger">
+                                    {{ form.additional_info.errors }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                Inclua quaisquer outras informações relevantes para a elaboração do contrato.
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Continuar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Opção para upload de documento -->
+            <div class="card mt-4">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0">Ou faça upload de um documento</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" action="{% url 'document_upload' contract.id %}" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="id_name" class="form-label">Nome do Documento</label>
+                            <input type="text" name="name" id="id_name" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="id_file" class="form-label">Arquivo</label>
+                            <input type="file" name="file" id="id_file" class="form-control" required>
+                            <div class="form-text">
+                                Formatos aceitos: PDF, DOCX, TXT (máx. 10MB)
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="id_content_type" class="form-label">Tipo de Conteúdo</label>
+                            <select name="content_type" id="id_content_type" class="form-select">
+                                <option value="context">Contexto da Negociação</option>
+                                <option value="contract_draft">Minuta de Contrato</option>
+                                <option value="supporting_doc">Documento de Apoio</option>
+                            </select>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-outline-primary">Enviar Documento</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% elif current_step == 'questions' %}
+    <!-- Formulário de Questionário -->
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0">Questionário</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-info mb-4">
+                        <p class="mb-0">
+                            <i class="fas fa-info-circle me-2"></i>Responda às perguntas abaixo para personalizar seu contrato. Estas perguntas foram geradas com base no contexto fornecido.
+                        </p>
+                    </div>
+                    
+                    <form method="post" action="{% url 'contract_questions' contract.id %}">
+                        {% csrf_token %}
+                        
+                        {% if form.errors %}
+                            <div class="alert alert-danger">
+                                <p>Por favor, corrija os erros abaixo:</p>
+                                {{ form.errors }}
+                            </div>
+                        {% endif %}
+                        
+                        {% for field in form %}
+                            {% if field.name != 'csrfmiddlewaretoken' %}
+                                <div class="mb-3">
+                                    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% if field.help_text %}
+                                        <div class="form-text">{{ field.help_text }}</div>
+                                    {% endif %}
+                                    {% if field.errors %}
+                                        <div class="text-danger">
+                                            {{ field.errors }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary">Gerar Contrato</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% elif current_step == 'generate' %}
+    <!-- Visualização do Documento Gerado -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0">Documento Gerado</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-success mb-4">
+                        <p class="mb-0">
+                            <i class="fas fa-check-circle me-2"></i>Seu documento foi gerado com sucesso! Você pode baixá-lo ou analisá-lo para verificar sua conformidade.
+                        </p>
+                    </div>
+                    
+                    {% if document %}
+                        <div class="d-flex justify-content-center mb-4">
+                            <a href="{{ document.file.url }}" class="btn btn-primary me-2" target="_blank">
+                                <i class="fas fa-download me-2"></i>Baixar Documento
+                            </a>
+                            <a href="{% url 'contract_analyze' contract.id %}" class="btn btn-outline-primary">
+                                <i class="fas fa-search me-2"></i>Analisar Conformidade
+                            </a>
+                        </div>
+                        
+                        <div class="embed-responsive" style="height: 600px;">
+                            <iframe src="{{ document.file.url }}" class="embed-responsive-item w-100 h-100" style="border: 1px solid #ddd;"></iframe>
+                        </div>
+                    {% else %}
+                        <div class="text-center p-5">
+                            <p>O documento ainda não foi gerado.</p>
+                            <a href="{% url 'contract_generate' contract.id %}" class="btn btn-primary">
+                                Gerar Documento Agora
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% elif current_step == 'analyze' %}
+    <!-- Análise de Conformidade -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0">Análise de Conformidade</h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if analysis %}
+                        <div class="mb-4">
+                            <h5>Pontuação de Conformidade</h5>
+                            <div class="progress" style="height: 25px;">
+                                {% if analysis.compliance_score >= 80 %}
+                                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ analysis.compliance_score }}%;" aria-valuenow="{{ analysis.compliance_score }}" aria-valuemin="0" aria-valuemax="100">{{ analysis.compliance_score }}%</div>
+                                {% elif analysis.compliance_score >= 60 %}
+                                    <div class="progress-bar bg-warning" role="progressbar" style="width: {{ analysis.compliance_score }}%;" aria-valuenow="{{ analysis.compliance_score }}" aria-valuemin="0" aria-valuemax="100">{{ analysis.compliance_score }}%</div>
+                                {% else %}
+                                    <div class="progress-bar bg-danger" role="progressbar" style="width: {{ analysis.compliance_score }}%;" aria-valuenow="{{ analysis.compliance_score }}" aria-valuemin="0" aria-valuemax="100">{{ analysis.compliance_score }}%</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <h5>Resumo da Análise</h5>
+                            <div class="alert alert-light">
+                                {{ analysis.summary|linebreaksbr }}
+                            </div>
+                        </div>
+                        
+                        {% if analysis.issues %}
+                            <div class="mb-4">
+                                <h5>Possíveis Problemas</h5>
+                                <ul class="list-group">
+                                    {% for issue in analysis.issues %}
+                                        <li class="list-group-item">
+                                            <div class="d-flex w-100 justify-content-between">
+                                                <h6 class="mb-1">{{ issue.title }}</h6>
+                                                {% if issue.severity == 'high' %}
+                                                    <span class="badge bg-danger">Alta</span>
+                                                {% elif issue.severity == 'medium' %}
+                                                    <span class="badge bg-warning text-dark">Média</span>
+                                                {% else %}
+                                                    <span class="badge bg-info text-dark">Baixa</span>
+                                                {% endif %}
+                                            </div>
+                                            <p class="mb-1">{{ issue.description }}</p>
+                                            {% if issue.recommendation %}
+                                                <small class="text-muted">Recomendação: {{ issue.recommendation }}</small>
+                                            {% endif %}
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                        
+                        {% if analysis.recommendations %}
+                            <div class="mb-4">
+                                <h5>Recomendações</h5>
+                                <div class="alert alert-light">
+                                    {{ analysis.recommendations|linebreaksbr }}
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="text-center p-5">
+                            <p>A análise ainda não foi realizada.</p>
+                            <a href="{% url 'contract_analyze' contract.id %}" class="btn btn-primary">
+                                Analisar Conformidade Agora
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% else %}
+    <!-- Exibir informações do contrato -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0">Informações do Contrato</h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if contract.google_doc_id %}
+                    <div class="alert alert-success mb-4">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1">
+                                <h5 class="alert-heading"><i class="fab fa-google-drive me-2"></i>Documento Disponível</h5>
+                                <p class="mb-0">O documento deste contrato foi gerado e está disponível no Google Docs.</p>
+                            </div>
+                            <div>
+                                <a href="https://drive.google.com/file/d/{{ contract.google_doc_id }}/view" target="_blank" class="btn btn-primary">
+                                    <i class="fas fa-file-pdf me-2"></i>Visualizar PDF no Google Drive
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Detalhes</h5>
+                            <ul class="list-group mb-4">
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-calendar-alt me-2"></i>Criado em:</span>
+                                    <span>{{ contract.created_at|date:"d/m/Y H:i" }}</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-calendar-check me-2"></i>Atualizado em:</span>
+                                    <span>{{ contract.updated_at|date:"d/m/Y H:i" }}</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-file-signature me-2"></i>Template:</span>
+                                    <span>{{ contract.template.name }}</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span><i class="fas fa-tasks me-2"></i>Status:</span>
+                                    <span class="badge bg-{{ contract.status|yesno:'success,warning' }} rounded-pill">{{ contract.get_status_display }}</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>Ações</h5>
+                            <div class="list-group">
+                                {% if contract.google_doc_id %}
+                                <a href="https://drive.google.com/file/d/{{ contract.google_doc_id }}/view" target="_blank" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-file-pdf me-2"></i>Visualizar PDF no Google Drive
+                                </a>
+                                {% endif %}
+                                <a href="{% url 'document_upload' contract.id %}" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-file-upload me-2"></i>Fazer Upload de Documentos
+                                </a>
+                                {% if contract.status == 'reviewing' or contract.status == 'completed' %}
+                                <a href="{% url 'contract_analyze' contract.id %}" class="list-group-item list-group-item-action">
+                                    <i class="fas fa-search me-2"></i>Analisar Conformidade
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+<!-- Documentos Associados -->
+{% if documents %}
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0">Documentos Associados</h4>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">Nome</th>
+                                    <th scope="col">Tipo</th>
+                                    <th scope="col">Data</th>
+                                    <th scope="col">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for doc in documents %}
+                                    <tr>
+                                        <td>{{ doc.name }}</td>
+                                        <td>{{ doc.get_content_type_display }}</td>
+                                        <td>{{ doc.created_at|date:"d/m/Y H:i" }}</td>
+                                        <td>
+                                            <a href="{{ doc.file.url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                                <i class="fas fa-download me-1"></i>Baixar
+                                            </a>
+                                            <a href="{% url 'document_detail' doc.id %}" class="btn btn-sm btn-outline-secondary">
+                                                <i class="fas fa-eye me-1"></i>Ver
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %} 

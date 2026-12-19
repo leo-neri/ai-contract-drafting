@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}Novo Contrato - Advogado AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h4 class="mb-0">Criar Novo Contrato</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    {% if form.errors %}
+                        <div class="alert alert-danger">
+                            <p>Por favor, corrija os erros abaixo:</p>
+                            {{ form.errors }}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.title.id_for_label }}" class="form-label">Título do Contrato*</label>
+                        {{ form.title }}
+                        {% if form.title.errors %}
+                            <div class="text-danger">
+                                {{ form.title.errors }}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">
+                            Um nome descritivo para identificar o seu contrato.
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="{{ form.template.id_for_label }}" class="form-label">Modelo de Contrato*</label>
+                        {{ form.template }}
+                        {% if form.template.errors %}
+                            <div class="text-danger">
+                                {{ form.template.errors }}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">
+                            Selecione o tipo de contrato que deseja criar.
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">Criar Contrato</button>
+                        <a href="{% url 'contract_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-white py-3">
+                <h4 class="mb-0">Como funciona</h4>
+            </div>
+            <div class="card-body p-4">
+                <div class="step-indicator">
+                    <div class="step active">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">1</div>
+                        <div class="step-title">Criar Contrato</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">2</div>
+                        <div class="step-title">Adicionar Contexto</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">3</div>
+                        <div class="step-title">Questionário</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">4</div>
+                        <div class="step-title">Gerar Documento</div>
+                    </div>
+                    <div class="step">
+                        <div class="step-connector"></div>
+                        <div class="step-circle">5</div>
+                        <div class="step-title">Revisão Final</div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info mt-3">
+                    <h5 class="alert-heading">
+                        <i class="fas fa-info-circle me-2"></i>Etapa 1: Criar Contrato
+                    </h5>
+                    <p class="mb-0">
+                        Defina um título para o seu contrato e escolha um modelo. Depois de criar o contrato, você será guiado pelas próximas etapas.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

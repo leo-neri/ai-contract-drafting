@@ -1,0 +1,4 @@
+Instruções de formatação para test_doc_20250306190054:
+fonte: Arial
+tamanho: 12pt
+cores: Título em azul, corpo em preto

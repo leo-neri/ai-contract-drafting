@@ -1,0 +1,323 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load contract_extras %}
+
+{% block title %}Informações das Partes - {{ contract.title }} - Advogado AI{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'contract_list' %}">Contratos</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'contract_detail' contract.id %}">{{ contract.title }}</a></li>
+                    <li class="breadcrumb-item active">Informações das Partes</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2>Informações das Partes - {{ contract.title }}</h2>
+            <p class="text-muted">
+                Template: <strong>{{ contract.template.name }}</strong>
+            </p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>Dados das Partes e Intervenientes
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-4">
+                        Preencha os dados das partes e intervenientes do contrato. Estas informações serão utilizadas para gerar
+                        o documento final. Utilize as abas abaixo para navegar entre as diferentes partes.
+                    </p>
+                    
+                    <!-- Status das Abas -->
+                    <div class="mb-4">
+                        <div class="d-flex">
+                            <div class="me-3 text-center">
+                                <div class="status-circle {% if has_part1 %}bg-success{% else %}bg-secondary{% endif %}">
+                                    <i class="fas {% if has_part1 %}fa-check{% else %}fa-user{% endif %}"></i>
+                                </div>
+                                <div class="status-text">Parte 1{% if 'part1' in party_names %} <br><strong>({{ party_names.part1|truncatechars:15 }})</strong>{% endif %}</div>
+                            </div>
+                            <div class="me-3 text-center">
+                                <div class="status-circle {% if has_part2 %}bg-success{% else %}bg-secondary{% endif %}">
+                                    <i class="fas {% if has_part2 %}fa-check{% else %}fa-user{% endif %}"></i>
+                                </div>
+                                <div class="status-text">Parte 2{% if 'part2' in party_names %} <br><strong>({{ party_names.part2|truncatechars:15 }})</strong>{% endif %}</div>
+                            </div>
+                            <div class="me-3 text-center">
+                                <div class="status-circle {% if has_interveniente1 %}bg-success{% else %}bg-light text-secondary{% endif %}">
+                                    <i class="fas {% if has_interveniente1 %}fa-check{% else %}fa-user-plus{% endif %}"></i>
+                                </div>
+                                <div class="status-text">Interveniente 1{% if 'interveniente1' in party_names %} <br><strong>({{ party_names.interveniente1|truncatechars:15 }})</strong>{% endif %}</div>
+                            </div>
+                            <div class="me-3 text-center">
+                                <div class="status-circle {% if has_interveniente2 %}bg-success{% else %}bg-light text-secondary{% endif %}">
+                                    <i class="fas {% if has_interveniente2 %}fa-check{% else %}fa-user-plus{% endif %}"></i>
+                                </div>
+                                <div class="status-text">Interveniente 2{% if 'interveniente2' in party_names %} <br><strong>({{ party_names.interveniente2|truncatechars:15 }})</strong>{% endif %}</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="status-circle {% if has_interveniente3 %}bg-success{% else %}bg-light text-secondary{% endif %}">
+                                    <i class="fas {% if has_interveniente3 %}fa-check{% else %}fa-user-plus{% endif %}"></i>
+                                </div>
+                                <div class="status-text">Interveniente 3{% if 'interveniente3' in party_names %} <br><strong>({{ party_names.interveniente3|truncatechars:15 }})</strong>{% endif %}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Navegação em Abas -->
+                    <ul class="nav nav-tabs mb-4" id="partiesTabs" role="tablist">
+                        {% for party_type, party_name in party_types %}
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link {% if active_party == party_type %}active{% endif %}"
+                               id="{{ party_type }}-tab" 
+                               href="?party={{ party_type }}"
+                               role="tab" 
+                               aria-controls="{{ party_type }}" 
+                               aria-selected="{% if active_party == party_type %}true{% else %}false{% endif %}">
+                                {{ party_name }}
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    
+                    <!-- Conteúdo das Abas -->
+                    <div class="tab-content" id="partiesTabsContent">
+                        <!-- Formulário para a parte ativa -->
+                        <div class="tab-pane fade show active" id="{{ active_party }}" role="tabpanel" aria-labelledby="{{ active_party }}-tab">
+                            {% if active_party == 'part1' or active_party == 'part2' %}
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                {% with party_types_dict=party_types|to_dict %}
+                                Preencha os dados da <strong>{{ party_types_dict|get_item:active_party }}</strong>. Todos os campos marcados com * são obrigatórios.
+                                {% endwith %}
+                                
+                                {% if active_party in party_descriptions %}
+                                <hr class="mt-2 mb-2">
+                                <strong>Identificação:</strong> {{ party_descriptions|get_item:active_party }}
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <div class="alert alert-secondary">
+                                <i class="fas fa-info-circle me-2"></i>
+                                O preenchimento dos dados de intervenientes é opcional, mas recomendado caso existam.
+                                
+                                {% if active_party in party_descriptions %}
+                                <hr class="mt-2 mb-2">
+                                <strong>Identificação:</strong> {{ party_descriptions|get_item:active_party }}
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            
+                            {% if context_info.objeto %}
+                            <div class="alert alert-light border mb-4">
+                                <i class="fas fa-file-contract me-2"></i>
+                                <strong>Objeto do contrato:</strong> {{ context_info.objeto }}
+                            </div>
+                            {% endif %}
+                            
+                            <form method="post" class="row g-3">
+                                {% csrf_token %}
+                                <input type="hidden" name="party_type" value="{{ active_party }}">
+                                
+                                <h4 class="mb-3">Dados Principais</h4>
+                                
+                                <div class="col-md-8">
+                                    <label for="{{ party_form.name.id_for_label }}" class="form-label">{{ party_form.name.label }}*</label>
+                                    {{ party_form.name }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <label for="{{ party_form.cnpj.id_for_label }}" class="form-label">{{ party_form.cnpj.label }}</label>
+                                    {{ party_form.cnpj }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <label for="{{ party_form.cpf.id_for_label }}" class="form-label">{{ party_form.cpf.label }}</label>
+                                    {{ party_form.cpf }}
+                                </div>
+                                
+                                <div class="col-12">
+                                    <label for="{{ party_form.address.id_for_label }}" class="form-label">{{ party_form.address.label }}*</label>
+                                    {{ party_form.address }}
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="{{ party_form.city.id_for_label }}" class="form-label">{{ party_form.city.label }}*</label>
+                                    {{ party_form.city }}
+                                </div>
+                                
+                                <div class="col-md-2">
+                                    <label for="{{ party_form.state.id_for_label }}" class="form-label">{{ party_form.state.label }}*</label>
+                                    {{ party_form.state }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <label for="{{ party_form.zip_code.id_for_label }}" class="form-label">{{ party_form.zip_code.label }}*</label>
+                                    {{ party_form.zip_code }}
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="{{ party_form.email.id_for_label }}" class="form-label">{{ party_form.email.label }}</label>
+                                    {{ party_form.email }}
+                                </div>
+                                
+                                <div class="col-md-6">
+                                    <label for="{{ party_form.phone.id_for_label }}" class="form-label">{{ party_form.phone.label }}</label>
+                                    {{ party_form.phone }}
+                                </div>
+                                
+                                <hr class="my-4">
+                                
+                                <h4 class="mb-3">Representante Legal</h4>
+                                
+                                <div class="col-md-8">
+                                    <label for="{{ representative_form.rep_name.id_for_label }}" class="form-label">{{ representative_form.rep_name.label }}*</label>
+                                    {{ representative_form.rep_name }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <label for="{{ representative_form.rep_role.id_for_label }}" class="form-label">{{ representative_form.rep_role.label }}*</label>
+                                    {{ representative_form.rep_role }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <label for="{{ representative_form.rep_cpf.id_for_label }}" class="form-label">{{ representative_form.rep_cpf.label }}*</label>
+                                    {{ representative_form.rep_cpf }}
+                                </div>
+                                
+                                <div class="col-md-8">
+                                    <label for="{{ representative_form.rep_email.id_for_label }}" class="form-label">{{ representative_form.rep_email.label }}</label>
+                                    {{ representative_form.rep_email }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <label for="{{ representative_form.rep_nationality.id_for_label }}" class="form-label">{{ representative_form.rep_nationality.label }}</label>
+                                    {{ representative_form.rep_nationality }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <label for="{{ representative_form.rep_marital_status.id_for_label }}" class="form-label">{{ representative_form.rep_marital_status.label }}</label>
+                                    {{ representative_form.rep_marital_status }}
+                                </div>
+                                
+                                <div class="col-md-4">
+                                    <label for="{{ representative_form.rep_profession.id_for_label }}" class="form-label">{{ representative_form.rep_profession.label }}</label>
+                                    {{ representative_form.rep_profession }}
+                                </div>
+                                
+                                <div class="d-flex justify-content-between mt-4">
+                                    <a href="{% url 'contract_questions' contract.id %}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left me-2"></i>Voltar para Questionário
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        {% with party_types_dict=party_types|to_dict %}
+                                        <i class="fas fa-save me-2"></i>Salvar {{ party_types_dict|get_item:active_party }}
+                                        {% endwith %}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <!-- Botão de Conclusão (apenas se tiver completado partes obrigatórias) -->
+                    {% if can_complete %}
+                    <div class="mt-4 text-center">
+                        <hr>
+                        <form method="post">
+                            {% csrf_token %}
+                            <p class="mb-3">
+                                {% if has_part1 and has_part2 %}
+                                <i class="fas fa-check-circle text-success me-2"></i>
+                                <span class="text-success font-weight-bold">As partes principais foram preenchidas.</span>
+                                {% endif %}
+                                
+                                {% if has_interveniente1 or has_interveniente2 or has_interveniente3 %}
+                                <br>
+                                <i class="fas fa-info-circle text-info me-2"></i>
+                                <span class="text-info">{{ has_interveniente1|add:has_interveniente2|add:has_interveniente3 }} interveniente(s) adicionado(s).</span>
+                                {% endif %}
+                            </p>
+                            
+                            <button type="submit" name="complete" class="btn btn-lg btn-success">
+                                <i class="fas fa-check-double me-2"></i>Concluir e Prosseguir
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    // Adicionar máscaras para campos como CNPJ, CPF, telefone, etc.
+    $(document).ready(function() {
+        $('.cnpj-mask').mask('00.000.000/0000-00');
+        $('.cpf-mask').mask('000.000.000-00');
+        $('.cep-mask').mask('00000-000');
+        $('.phone-mask').mask('(00) 00000-0000');
+    });
+</script>
+{% endblock %}
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .status-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        margin: 0 auto;
+    }
+    
+    .status-text {
+        font-size: 0.8rem;
+        margin-top: 5px;
+        min-height: 50px;
+        max-width: 140px;
+    }
+    
+    .nav-tabs .nav-link {
+        color: #495057;
+        font-weight: 500;
+    }
+    
+    .nav-tabs .nav-link.active {
+        color: #007bff;
+        font-weight: bold;
+    }
+    
+    .party-indicator {
+        position: relative;
+        margin-right: 20px;
+        width: 140px;
+    }
+    
+    .party-name {
+        font-weight: bold;
+        font-size: 0.9rem;
+        color: #333;
+    }
+</style>
+{% endblock %} 

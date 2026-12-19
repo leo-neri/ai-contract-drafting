@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Questionário - {{ contract.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'contract_list' %}">Contratos</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'contract_detail' contract.id %}">{{ contract.title }}</a></li>
+                    <li class="breadcrumb-item active">Questionário</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2>Questionário - {{ contract.title }}</h2>
+            <p class="text-muted">
+                Template: <strong>{{ contract.template.name }}</strong>
+            </p>
+        </div>
+    </div>
+
+    {% if questions %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-question-circle me-2"></i>Perguntas geradas pela IA
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p>Com base no contexto fornecido, nosso sistema de IA gerou as seguintes perguntas para completar o contrato. Preencha as respostas abaixo:</p>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        {% for question in questions %}
+                        <div class="mb-4 p-3 bg-light rounded">
+                            <label class="form-label fw-bold" for="id_question_{{ forloop.counter }}">
+                                <span class="text-primary me-2">{{ forloop.counter }}.</span> {{ question.question }}
+                            </label>
+                            
+                            {% if question.field_type == 'text' or not question.field_type %}
+                            <input 
+                                type="text" 
+                                name="{{ question.id }}" 
+                                id="id_question_{{ forloop.counter }}" 
+                                class="form-control" 
+                                placeholder="{{ question.placeholder|default:'Sua resposta...' }}"
+                                {% if question.required %}required{% endif %}
+                            >
+                            {% elif question.field_type == 'textarea' %}
+                            <textarea 
+                                name="{{ question.id }}" 
+                                id="id_question_{{ forloop.counter }}" 
+                                class="form-control" 
+                                rows="3"
+                                placeholder="{{ question.placeholder|default:'Sua resposta...' }}"
+                                {% if question.required %}required{% endif %}
+                            ></textarea>
+                            {% elif question.field_type == 'number' %}
+                            <input 
+                                type="number" 
+                                name="{{ question.id }}" 
+                                id="id_question_{{ forloop.counter }}" 
+                                class="form-control" 
+                                placeholder="{{ question.placeholder|default:'0' }}"
+                                {% if question.required %}required{% endif %}
+                            >
+                            {% elif question.field_type == 'date' %}
+                            <input 
+                                type="date" 
+                                name="{{ question.id }}" 
+                                id="id_question_{{ forloop.counter }}" 
+                                class="form-control" 
+                                {% if question.required %}required{% endif %}
+                            >
+                            {% endif %}
+                            
+                            {% if question.context %}
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle me-1"></i>Informação do contexto: 
+                                    <em>{{ question.context }}</em>
+                                </small>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        
+                        <div class="d-flex justify-content-between align-items-center mt-4">
+                            <a href="{% url 'contract_context' contract.id %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Voltar para Contexto
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-check-circle me-2"></i>Confirmar Respostas
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="alert alert-warning">
+                <h5><i class="fas fa-exclamation-triangle me-2"></i>Nenhuma pergunta gerada</h5>
+                <p>
+                    O sistema não conseguiu gerar perguntas com base no contexto fornecido. 
+                    Por favor, volte à etapa anterior e forneça mais informações detalhadas sobre o contrato.
+                </p>
+                <a href="{% url 'contract_context' contract.id %}" class="btn btn-warning mt-2">
+                    <i class="fas fa-arrow-left me-2"></i>Voltar para Contexto
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <h5><i class="fas fa-info-circle me-2"></i>O que acontece a seguir?</h5>
+                <p class="mb-0">
+                    Após responder a todas as perguntas, o sistema gerará o documento do contrato com base nas 
+                    suas respostas e no contexto fornecido. Você poderá revisar e fazer download do documento final.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

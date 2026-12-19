@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ document.name }} - Advogado AI{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12 mb-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'contract_list' %}">Meus Contratos</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'contract_detail' document.contract.id %}">{{ document.contract.title }}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ document.name }}</li>
+            </ol>
+        </nav>
+        
+        <div class="d-flex justify-content-between align-items-center">
+            <h2>{{ document.name }}</h2>
+            <a href="{{ document.file.url }}" class="btn btn-primary" target="_blank">
+                <i class="fas fa-download me-2"></i>Baixar Documento
+            </a>
+        </div>
+        <p class="text-muted">
+            <i class="fas fa-file-alt me-1"></i> {{ document.get_content_type_display }} | 
+            <i class="far fa-calendar-alt me-1"></i> Enviado em {{ document.created_at|date:"d/m/Y H:i" }}
+        </p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h4 class="mb-0">Visualização do Documento</h4>
+            </div>
+            <div class="card-body p-0">
+                {% if document.file.url|slice:"-4:" == ".pdf" %}
+                    <div class="embed-responsive" style="height: 800px;">
+                        <iframe src="{{ document.file.url }}" class="embed-responsive-item w-100 h-100" style="border: 1px solid #ddd;"></iframe>
+                    </div>
+                {% elif document.file.url|slice:"-5:" == ".docx" %}
+                    <div class="p-4 text-center">
+                        <p>Visualização de documentos DOCX não está disponível diretamente no navegador.</p>
+                        <a href="{{ document.file.url }}" class="btn btn-primary" target="_blank">
+                            <i class="fas fa-download me-2"></i>Baixar para Visualizar
+                        </a>
+                    </div>
+                {% elif document.file.url|slice:"-4:" == ".txt" or document.content_extracted %}
+                    <div class="p-4">
+                        <pre class="bg-light p-3 rounded" style="white-space: pre-wrap; font-family: 'Courier New', monospace;">{{ document.content_extracted }}</pre>
+                    </div>
+                {% else %}
+                    <div class="p-4 text-center">
+                        <p>Visualização não disponível para este tipo de arquivo.</p>
+                        <a href="{{ document.file.url }}" class="btn btn-primary" target="_blank">
+                            <i class="fas fa-download me-2"></i>Baixar Arquivo
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if document.content_type == 'contract_draft' %}
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-white py-3">
+                    <h4 class="mb-0">Ações</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                        <a href="{% url 'contract_analyze' document.contract.id %}" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>Analisar Conformidade
+                        </a>
+                        <a href="{% url 'contract_generate' document.contract.id %}" class="btn btn-outline-primary">
+                            <i class="fas fa-sync me-2"></i>Gerar Nova Versão
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %} 

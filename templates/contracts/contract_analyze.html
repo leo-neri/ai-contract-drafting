@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Análise de Conformidade - {{ contract.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'home' %}">Início</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'contract_list' %}">Contratos</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'contract_detail' contract.id %}">{{ contract.title }}</a></li>
+                    <li class="breadcrumb-item active">Análise de Conformidade</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2>Análise de Conformidade - {{ contract.title }}</h2>
+            <p class="text-muted">
+                Template: <strong>{{ contract.template.name }}</strong>
+            </p>
+        </div>
+    </div>
+
+    {% if document_url %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-file-contract me-2"></i>Documento Gerado
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p>
+                        Seu documento foi gerado com sucesso e está disponível para visualização e edição no Google Docs.
+                    </p>
+                    <a href="{{ document_url }}" target="_blank" class="btn btn-outline-primary">
+                        <i class="fab fa-google me-2"></i>Abrir no Google Docs
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-shield-alt me-2"></i>Análise de Conformidade
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if issues %}
+                    <div class="alert alert-info mb-4">
+                        <h5><i class="fas fa-info-circle me-2"></i>Resultado da Análise</h5>
+                        <p>
+                            Nossa inteligência artificial analisou seu contrato e identificou 
+                            {{ issues|length }} ponto(s) que podem necessitar de atenção. 
+                            Revise cada um e faça as alterações necessárias antes de finalizar.
+                        </p>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-12">
+                            {% for issue in issues %}
+                            <div class="card mb-3 border-{% if issue.severity == 'high' %}danger{% elif issue.severity == 'medium' %}warning{% else %}info{% endif %}">
+                                <div class="card-header bg-{% if issue.severity == 'high' %}danger{% elif issue.severity == 'medium' %}warning{% else %}info{% endif %} {% if issue.severity == 'high' or issue.severity == 'medium' %}text-white{% endif %}">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h5 class="mb-0">
+                                            {% if issue.severity == 'high' %}
+                                            <i class="fas fa-exclamation-circle me-2"></i>
+                                            {% elif issue.severity == 'medium' %}
+                                            <i class="fas fa-exclamation-triangle me-2"></i>
+                                            {% else %}
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            {% endif %}
+                                            {{ issue.title }}
+                                        </h5>
+                                        <span class="badge rounded-pill bg-{% if issue.severity == 'high' %}light text-danger{% elif issue.severity == 'medium' %}light text-warning{% else %}light text-info{% endif %}">
+                                            {% if issue.severity == 'high' %}Alta{% elif issue.severity == 'medium' %}Média{% else %}Baixa{% endif %} Severidade
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <p>{{ issue.description }}</p>
+                                    {% if issue.suggestion %}
+                                    <div class="mt-3">
+                                        <h6><i class="fas fa-lightbulb me-2"></i>Sugestão:</h6>
+                                        <p class="mb-0">{{ issue.suggestion }}</p>
+                                    </div>
+                                    {% endif %}
+                                    {% if issue.location %}
+                                    <div class="mt-3">
+                                        <h6><i class="fas fa-map-marker-alt me-2"></i>Localização:</h6>
+                                        <p class="mb-0">{{ issue.location }}</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success">
+                        <h5><i class="fas fa-check-circle me-2"></i>Nenhum problema encontrado</h5>
+                        <p class="mb-0">
+                            Parabéns! Nosso sistema não identificou nenhum problema de conformidade em seu contrato.
+                            Você pode prosseguir com segurança.
+                        </p>
+                    </div>
+                    {% endif %}
+                    
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a href="{% url 'contract_generate' contract.id %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Voltar à Geração
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-check-double me-2"></i>Finalizar Contrato
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 
